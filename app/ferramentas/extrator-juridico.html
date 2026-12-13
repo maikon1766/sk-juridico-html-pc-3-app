@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script>
+<style id="tela-firme">html{height:100%;overflow:hidden;overscroll-behavior:auto!important}body{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}</style><script id="tela-firme-guarda">(function(){var K="tela-firme:desligada";function desligar(){var s=document.getElementById("tela-firme");if(s)s.remove();var n=document.createElement("style");n.textContent="html,body{overscroll-behavior:auto!important}";(document.head||document.documentElement).appendChild(n);}try{if(localStorage.getItem(K)==="1"){desligar();return;}}catch(e){}var y0=0,el=null,p0=0,falhas=0;function rol(n){for(;n&&n.nodeType===1;n=n.parentElement){var c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;}return null;}addEventListener("touchstart",function(e){if(e.touches.length!==1){el=null;return;}y0=e.touches[0].clientY;el=rol(e.target);p0=el?el.scrollTop:0;},{passive:true,capture:true});addEventListener("touchend",function(e){if(!el)return;var dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)<60)return;var a=el,pp=p0,max=a.scrollHeight-a.clientHeight,podia=dy<0?pp<max-2:pp>2;if(!podia)return;setTimeout(function(){if(Math.abs(a.scrollTop-pp)<1){falhas++;if(falhas>=2){try{localStorage.setItem(K,"1")}catch(x){}desligar();}}else falhas=0;},300);},{passive:true,capture:true});})();</script>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="theme-color" content="#1d2a3a"/>

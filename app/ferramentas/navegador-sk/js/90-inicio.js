@@ -17,5 +17,5 @@
   N.banco.pega('__ultima').then((u) => {
     if (u && u.html) N.navegar(u.real, { pronto: { html: u.html, via: (u.via || '') + ' · reaberta', final: u.real }, semPilha: true });
   }).catch(() => {});
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') (function(){return new Promise(function(){})})('sw.js').catch(() => {});
 })(window.N);

@@ -32,5 +32,5 @@
   window.addEventListener('pagehide', () => H.salvar(true));
   document.addEventListener('visibilitychange', () => { if (document.hidden) H.salvar(true); });
   iniciar().catch((e) => H.aviso('Erro ao abrir: ' + e.message, 'erro', 8000));
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) (function(){return new Promise(function(){})})('sw.js').catch(() => {});
 })(window.H);

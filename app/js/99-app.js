@@ -26,5 +26,5 @@
   if (!J.ia.temChave()) setTimeout(() => J.aviso('Bem-vindo! Para a IA funcionar, cole a sua chave grátis do Gemini em ⚙️ Config.', '', 6000), 600);
 
   // funciona sem internet depois da 1ª vez, e instala como app
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) (function(){return new Promise(function(){})})('sw.js').catch(() => {});
 })(window.J);
