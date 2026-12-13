@@ -1,0 +1,171 @@
+{
+  "titulo": "sk-juridico-html-pc (3)",
+  "arquivo": "index.html",
+  "itens": [
+    {
+      "path": "app/ferramentas/ai-studio/index.html",
+      "nome": "AI Studio PC",
+      "desc": "",
+      "on": false,
+      "icone": "app/ferramentas/ai-studio/icons/icon-192.png"
+    },
+    {
+      "path": "app/ferramentas/banco-neon.html",
+      "nome": "Banco de Dados (Neon)",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/calculadora-sentenca.html",
+      "nome": "Calculadora de Sentença — Modelo Geral (v25/11-A)",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/colador.html",
+      "nome": "Colador de Links",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/comunicacoes.html",
+      "nome": "Comunicações Processuais",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/conversor-indices.html",
+      "nome": "Conversor de Índices",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/datajud.html",
+      "nome": "Processos e Jurisprudência (CNJ)",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/estudio-historias/index.html",
+      "nome": "Estúdio de Histórias",
+      "desc": "",
+      "on": false,
+      "icone": "app/ferramentas/estudio-historias/icones/icone.svg"
+    },
+    {
+      "path": "app/ferramentas/extrator-juridico.html",
+      "nome": "Extrator Jurídico — Maikon Caldeira OAB/MG 183712",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/extrator-regras.html",
+      "nome": "Extrator de Regras",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/extrator.html",
+      "nome": "Extrator de Sites",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/gerenciador-chaves.html",
+      "nome": "Gerenciador de Chaves",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/limpador.html",
+      "nome": "Limpador de Processos",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/meu-chat/index.html",
+      "nome": "Meu Chat",
+      "desc": "",
+      "on": false,
+      "icone": "app/ferramentas/meu-chat/icons/icon-192.png"
+    },
+    {
+      "path": "app/ferramentas/montador-padroes.html",
+      "nome": "Montador de Padrões",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/montador.html",
+      "nome": "Montador Universal",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/navegador-sk/index.html",
+      "nome": "Navegador SK",
+      "desc": "",
+      "on": false,
+      "icone": "app/ferramentas/navegador-sk/icones/icone.svg"
+    },
+    {
+      "path": "app/ferramentas/perito.html",
+      "nome": "Perito de Metadados",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/testar-ia.html",
+      "nome": "Testar chave de IA",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/token-pdpj.html",
+      "nome": "Consulta PDPJ — chave PEM e token",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/transcrever.html",
+      "nome": "Transcrever Áudio",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/index.html",
+      "nome": "SK Jurídico HTML",
+      "desc": "",
+      "on": true,
+      "icone": "app/icons/icon.svg"
+    },
+    {
+      "path": "electron/navegador.html",
+      "nome": "🌐 Navegador — Mini SK",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    }
+  ],
+  "sub": "",
+  "logo": "",
+  "tema": "dourado",
+  "links": []
+}

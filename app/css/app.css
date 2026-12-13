@@ -1,0 +1,170 @@
+/* 23/11: SEM "ESTICAR IGUAL CHICLETE" — o Android estica a tela quando passa da ponta (e às vezes trava esticado). Isto desliga em tudo. */
+/* 02/12: o "esticar" fica desligado só na página. Antes estava em TODOS os elementos (*) e isso
+   travava a rolagem: com o dedo em cima da folha do Editor, a página não descia no celular. */
+html, body { overscroll-behavior: none; }
+
+/* Assistente Jurídico — visual: azul-tinta e papel. Feito para o celular primeiro. */
+:root {
+  --bg: #eef0f3; --papel: #ffffff; --fg: #1d2330; --mut: #5b6475; --linha: #d6dbe3;
+  --tinta: #1d2a3a; --tinta-2: #2c4466; --ouro: #a07c2c; --ouro-claro: #f5ecd6;
+  --bom: #2f7a55; --bom-bg: #e3f2ea; --ruim: #b3362b; --ruim-bg: #fbe7e4;
+  --raio: 10px; --sombra: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #11151c; --papel: #1a202a; --fg: #e7eaf0; --mut: #9aa3b3; --linha: #2b3341; --tinta: #0d131c; --tinta-2: #2c4466; --ouro: #d9b35e; --ouro-claro: #2b2618; --bom: #7fd3a6; --bom-bg: #15281f; --ruim: #f19a90; --ruim-bg: #351b19; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+button, input, select, textarea { font: inherit; color: inherit; }
+.topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--tinta); color: #fff; }
+.marca { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.versao { font-size: 12px; opacity: .7; margin-left: 4px; }
+.chave-status { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 999px; padding: 5px 12px; font-size: 14px; cursor: pointer; }
+.chave-status.ok { background: #2f7a55; border-color: #2f7a55; }
+.abas { position: sticky; top: 50px; z-index: 19; display: flex; gap: 4px; overflow-x: auto; padding: 8px 10px; background: var(--papel); border-bottom: 1px solid var(--linha); scrollbar-width: none; }
+.abas::-webkit-scrollbar { display: none; }
+.abas button { flex: none; border: 1px solid var(--linha); background: var(--bg); border-radius: 999px; padding: 7px 13px; cursor: pointer; font-size: 15px; }
+.abas button.ativa { background: var(--tinta-2); color: #fff; border-color: var(--tinta-2); }
+main { max-width: 980px; margin: 0 auto; padding: 14px 12px 80px; }
+.painel { display: none; }
+.painel.ativo { display: block; }
+h2 { font-size: 20px; margin: 4px 0 10px; }
+h3 { font-size: 16px; margin: 16px 0 6px; }
+.mut { color: var(--mut); }
+.peq { font-size: 13px; }
+.cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 14px; box-shadow: var(--sombra); margin-bottom: 12px; }
+.linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.linha > .cresce { flex: 1 1 200px; min-width: 0; }
+.bt { border: 1px solid var(--linha); background: var(--papel); border-radius: 8px; padding: 9px 13px; cursor: pointer; min-height: 42px; }
+.bt:hover { border-color: var(--tinta-2); }
+.bt.forte { background: var(--tinta-2); color: #fff; border-color: var(--tinta-2); font-weight: 600; }
+.bt.ouro { background: var(--ouro); color: #fff; border-color: var(--ouro); font-weight: 600; }
+.bt.perigo { color: var(--ruim); border-color: var(--ruim); }
+.bt.mini { min-height: 34px; padding: 5px 9px; font-size: 14px; }
+.bt:disabled { opacity: .5; cursor: default; }
+.bt.gravando { background: var(--ruim); color: #fff; border-color: var(--ruim); animation: pulsa 1.2s infinite; }
+@keyframes pulsa { 50% { opacity: .65; } }
+input[type=text], input[type=password], input[type=search], select, textarea { width: 100%; border: 1px solid var(--linha); background: var(--papel); border-radius: 8px; padding: 10px 12px; }
+textarea { min-height: 180px; resize: vertical; line-height: 1.5; }
+label.campo { display: block; font-size: 14px; color: var(--mut); margin: 10px 0 4px; }
+.acoes-ia { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+.acoes-ia .bt { text-align: left; }
+.acoes-ia .bt small { display: block; color: var(--mut); font-size: 12px; line-height: 1.3; margin-top: 2px; }
+.resultado { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; min-height: 80px; line-height: 1.65; overflow-wrap: anywhere; }
+.resultado h1, .resultado h2, .resultado h3 { margin: 12px 0 6px; }
+.resultado p { margin: 0 0 10px; }
+.carregando { display: inline-block; width: 16px; height: 16px; border: 3px solid var(--linha); border-top-color: var(--tinta-2); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -3px; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.avisos { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 99; display: grid; gap: 6px; width: min(92vw, 520px); }
+.aviso { background: #1d2330; color: #fff; padding: 11px 14px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: 15px; }
+.aviso.erro { background: #8f2a22; }
+.aviso.ok { background: #245f43; }
+/* ── editor ── */
+.barra-editor { position: sticky; top: 102px; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 6px; margin-bottom: 10px; }
+.barra-editor .bt { min-height: 36px; min-width: 38px; padding: 4px 8px; font-size: 15px; }
+.barra-editor select { width: auto; padding: 6px; min-height: 36px; }
+.barra-editor .sep { width: 1px; background: var(--linha); margin: 2px 2px; }
+.folha-fundo { background: #c9ced6; padding: 14px 6px; border-radius: var(--raio); overflow-x: auto; }
+@media (prefers-color-scheme: dark) { .folha-fundo { background: #0b0e13; } }
+.folha { background: #fff; color: #111; width: min(100%, 21cm); min-height: 29.7cm; margin: 0 auto; padding: 2.5cm 2cm 2cm 3cm; box-shadow: 0 2px 12px rgba(0,0,0,.25); outline: none; font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; text-align: justify; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .folha { padding: 1.2cm 0.9cm; min-height: 60vh; } }
+.folha p { margin: 0 0 0.4em; }
+.folha h1 { font-size: 14pt; text-align: center; text-transform: uppercase; margin: 0.6em 0; }
+.folha h2 { font-size: 12pt; text-transform: uppercase; margin: 0.8em 0 0.4em; }
+.folha h3 { font-size: 12pt; margin: 0.6em 0 0.3em; }
+.folha blockquote { margin: 0.6em 0 0.6em 4cm; font-size: 10pt; line-height: 1; text-align: justify; }
+.folha.recuo p { text-indent: 2.5cm; }
+.folha table { border-collapse: collapse; width: 100%; }
+.folha td, .folha th { border: 1px solid #999; padding: 4px 6px; }
+.titulo-doc { font-weight: 600; }
+/* ── conversa ── */
+.chat { display: grid; gap: 10px; margin-bottom: 12px; }
+.msg { padding: 10px 13px; border-radius: 12px; max-width: 92%; line-height: 1.55; overflow-wrap: anywhere; }
+.msg.eu { justify-self: end; background: var(--tinta-2); color: #fff; border-bottom-right-radius: 3px; }
+.msg.ia { justify-self: start; background: var(--papel); border: 1px solid var(--linha); border-bottom-left-radius: 3px; }
+.msg .msg-bts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.msg p { margin: 0 0 8px; }
+.entrada-chat { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; display: flex; gap: 6px; align-items: flex-end; }
+.entrada-chat textarea { min-height: 52px; max-height: 40vh; }
+/* ── listas ── */
+.lista { display: grid; gap: 8px; }
+.item { display: flex; gap: 10px; align-items: center; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 12px; }
+.item .info { flex: 1; min-width: 0; }
+.item .info b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .info small { color: var(--mut); }
+.item .bts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+/* ── ferramentas ── */
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ferr { text-align: left; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 14px; cursor: pointer; }
+.ferr b { display: block; font-size: 17px; margin-bottom: 4px; }
+.ferr span { color: var(--mut); font-size: 14px; }
+.quadro-ferr { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; }
+.quadro-ferr[hidden] { display: none; }
+.quadro-ferr .barra { display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: var(--tinta); color: #fff; }
+.quadro-ferr .barra .bt { background: #fff; color: #1e293b; border-color: transparent; font-weight: 600; }
+.quadro-ferr .barra b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quadro-ferr iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.caixa { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--ouro); background: var(--ouro-claro); margin: 10px 0; font-size: 14px; }
+.caixa.bom { border-color: var(--bom); background: var(--bom-bg); }
+.caixa.ruim { border-color: var(--ruim); background: var(--ruim-bg); }
+details > summary { cursor: pointer; }
+@media print {
+  .topo, .abas, .barra-editor, .avisos, .so-tela, .painel:not(#painel-editor) { display: none !important; }
+  body, main, .folha-fundo { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+  .folha { box-shadow: none; width: auto; min-height: 0; padding: 0; }
+  @page { size: A4; margin: 2.5cm 2cm 2cm 3cm; }
+}
+
+/* 🧪 Meus Códigos */
+.mono { font: 13px/1.5 ui-monospace, Consolas, monospace; }
+.cg-item { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--linha); padding: 8px 0; }
+.cg-ic { font-size: 22px; width: 28px; text-align: center; }
+.cg-nome { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--tinta, inherit); text-align: left; cursor: pointer; word-break: break-word; }
+.cg-visor { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; }
+.cg-visor[hidden] { display: none; }
+.cg-topo { display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: var(--tinta, #1d2a3a); color: #fff; }
+.cg-topo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-bts { display: flex; gap: 6px; padding: 8px; overflow-x: auto; border-bottom: 1px solid var(--linha); }
+.cg-bts .bt { flex: none; }
+.cg-corpo { flex: 1; min-height: 0; position: relative; }
+.cg-palco { position: absolute; inset: 0; display: flex; justify-content: center; background: #c9ced8; }
+.cg-palco[hidden], .cg-texto[hidden] { display: none; }
+.cg-palco iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.cg-palco.cel iframe { width: 390px; max-width: 100%; }
+.cg-texto { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; resize: none; white-space: pre; padding: 10px; }
+
+/* 🔑 tela de login na entrada (17/11) */
+#entrada { position: fixed; inset: 0; z-index: 9000; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
+#entrada .ent-caixa { width: min(400px, 100%); background: var(--papel); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); padding: 28px 22px; display: flex; flex-direction: column; gap: 8px; }
+#entrada .ent-logo { font-size: 42px; text-align: center; }
+#entrada h1 { margin: 0; text-align: center; font-size: 24px; color: var(--fg); }
+#entrada .ent-sub { margin: 0 0 8px; text-align: center; color: var(--mut); font-size: 15px; line-height: 1.4; }
+#entrada .ent-rot { font-size: 14px; font-weight: 600; color: var(--fg); margin-top: 4px; }
+#entrada input { width: 100%; box-sizing: border-box; font-size: 17px; padding: 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--bg); color: var(--fg); }
+#entrada .ent-senha { position: relative; }
+#entrada .ent-senha input { padding-right: 48px; }
+#entrada .ent-olho { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 20px; width: 44px; height: 44px; cursor: pointer; }
+#entrada .ent-bt { width: 100%; min-height: 48px; font-size: 17px; margin-top: 6px; }
+#entrada .ent-msg { min-height: 1.2em; margin: 6px 0 0; font-size: 15px; color: var(--bom); text-align: center; }
+#entrada .ent-msg.ruim { color: var(--ruim); }
+#entrada .ent-rodape { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 8px; }
+#entrada .ent-link { background: none; border: 0; color: var(--tinta-2); text-decoration: underline; font-size: 15px; padding: 8px; min-height: 44px; cursor: pointer; }
+@media (prefers-color-scheme: dark) { #entrada .ent-link { color: var(--ouro); } }
+#entrada .ent-caixa { max-height: 94vh; overflow: auto; }
+#entrada .ent-cfg { border: 1px solid var(--linha); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+#entrada .ent-cfg summary { font-weight: 600; cursor: pointer; }
+#entrada .ent-passos { margin: 6px 0; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+
+/* 02/12: Editor no celular — a página desce com o dedo em cima da folha; a barra vira uma linha só que corre para o lado */
+@media (max-width: 700px) {
+  .folha-fundo { overflow-x: visible; padding: 8px 0; }
+  .barra-editor { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .barra-editor > * { flex: 0 0 auto; }
+  .folha { min-height: 50vh; }
+}
+/* 10/12-G: título comprido de regra/modelo não alarga mais a lista além da tela */
+.lista { grid-template-columns: minmax(0, 1fr); }
+.lista > *, .grade > * { min-width: 0; }
+.item .info small { overflow-wrap: anywhere; }
+html { overflow-x: hidden; } body { overflow-x: clip; max-width: 100%; }

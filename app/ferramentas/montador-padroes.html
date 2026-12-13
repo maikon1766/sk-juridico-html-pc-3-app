@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montador de Padrões</title>
+<style>
+:root { --bg:#eef0f3; --papel:#fff; --tx:#1d2330; --mut:#5b6475; --li:#d6dbe3; --pri:#2c4466; --ok:#0f7a52; --er:#b42318; --sel:#e8eef8; }
+@media (prefers-color-scheme: dark) { :root { --bg:#11151c; --papel:#1a202a; --tx:#e7eaf0; --mut:#9aa3b3; --li:#2b3341; --pri:#8fb3ff; --ok:#7fd3a6; --er:#f19a90; --sel:#22304a; } }
+* { box-sizing: border-box; }
+html { overflow-x: hidden; } body { overflow-x: clip; max-width: 100%; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--tx); padding: 12px; }
+.c { max-width: 1000px; margin: 0 auto; }
+.cartao { background: var(--papel); border: 1px solid var(--li); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 8px; }
+.passo { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--pri); color: #fff; align-items: center; justify-content: center; font-weight: 700; margin-right: 6px; }
+@media (prefers-color-scheme: dark) { .passo { color: #11151c; } }
+.dica { color: var(--mut); font-size: 13px; margin: 4px 0; }
+textarea, input, select { width: 100%; font: inherit; color: var(--tx); background: var(--bg); border: 1px solid var(--li); border-radius: 8px; padding: 9px; min-width: 0; }
+textarea { min-height: 140px; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+.linha { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+button { font: inherit; border: 1px solid var(--li); background: var(--papel); color: var(--tx); border-radius: 8px; padding: 9px 13px; cursor: pointer; min-height: 42px; }
+button.forte { background: var(--pri); color: #fff; border-color: transparent; }
+@media (prefers-color-scheme: dark) { button.forte { color: #11151c; } }
+.lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.padrao { border: 1px solid var(--li); border-radius: 10px; padding: 10px; cursor: pointer; background: var(--papel); text-align: left; width: 100%; }
+.padrao[aria-pressed="true"] { border: 2px solid var(--pri); background: var(--sel); }
+.padrao .forma { font-size: 18px; letter-spacing: 2px; }
+.padrao code { display: block; font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.col { border: 1px solid var(--li); border-radius: 10px; padding: 8px; }
+.col small { display: block; color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab { overflow-x: auto; border: 1px solid var(--li); border-radius: 8px; }
+table { border-collapse: collapse; font-size: 13px; width: 100%; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--li); text-align: left; white-space: nowrap; }
+th { background: var(--bg); position: sticky; top: 0; }
+.ok { color: var(--ok); } .er { color: var(--er); }
+</style>
+</head>
+<body>
+<div class="c">
+<div class="cartao">
+  <h1>🧩 Montador de Padrões</h1>
+  <p class="dica">Do jeito do importador do Cálculo Jurídico: o texto entra bagunçado, <b>eu acho os padrões sozinho</b> (linha com data e valor, linha com número…), você <b>toca no padrão</b>, diz o que é cada pedaço e eu <b>transformo</b>. Sem regex. Guarde como modelo e use de novo com um toque.</p>
+</div>
+
+<div class="cartao">
+  <h2><span class="passo">1</span>O arquivo</h2>
+  <div class="linha"><label class="forte" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--li);border-radius:8px;padding:9px 13px;cursor:pointer">📂 Abrir (PDF, TXT, CSV, Excel)<input type="file" id="arq" accept=".pdf,.txt,.csv,.tsv,.xlsx,.xls,.html,.htm,.json" hidden></label><button id="exemplo">Ver exemplo</button></div>
+  <textarea id="texto" placeholder="…ou cole aqui o texto do jeito que vier (do PDF, do site, do e-mail)."></textarea>
+  <div class="linha"><label class="dica" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="usarModelo" style="width:auto"> Usar um modelo salvo:</label><select id="modeloSel" style="width:auto;flex:1;min-width:160px"></select></div>
+  <p id="st1" class="dica"></p>
+</div>
+
+<div class="cartao" id="secPad" hidden>
+  <h2><span class="passo">2</span>Os padrões que eu achei</h2>
+  <p class="dica">Cada caixa é um "tipo de linha". 📅 data · 🗓 mês/ano · 💰 valor · ％ percentual · 🔢 número · 🔤 texto. Toque no que tem o que você quer.</p>
+  <div class="lista" id="padroes"></div>
+</div>
+
+<div class="cartao" id="secCols" hidden>
+  <h2><span class="passo">3</span>Diga o que é cada pedaço</h2>
+  <p class="dica">Escolha o nome de cada coluna. O que for "ignorar" não sai no resultado.</p>
+  <div class="cols" id="cols"></div>
+  <div class="linha"><label class="dica" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="parecidas" checked style="width:auto"> Pegar também as linhas parecidas (com texto a mais ou a menos)</label></div>
+</div>
+
+<div class="cartao" id="secRes" hidden>
+  <h2><span class="passo">4</span>O resultado</h2>
+  <div class="linha"><label class="dica">Formato:</label><select id="formato" style="width:auto"><option value="csv">Planilha CSV (;)</option><option value="bacen">Banco Central (data;valor)</option><option value="tab">Texto em colunas</option><option value="json">JSON</option></select><span id="nLinhas" class="dica"></span></div>
+  <div class="tab" style="max-height:none;margin-top:8px"><table id="tabela"></table></div>
+  <div class="linha"><button class="forte" id="baixar">⬇ Baixar</button><button id="copiar">📋 Copiar</button><button id="processar">➡ Mandar ao ⚡ Processar</button><button id="salvar">💾 Salvar como modelo</button></div>
+  <p id="st4" class="dica"></p>
+</div>
+
+<div class="cartao">
+  <h2>📚 Meus modelos</h2>
+  <div id="modelos" class="lista"></div>
+  <div class="linha"><button id="exportar">⬇ Exportar modelos</button><label style="border:1px solid var(--li);border-radius:8px;padding:9px 13px;cursor:pointer">⬆ Importar<input type="file" id="importar" accept=".json" hidden></label></div>
+</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MESES = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  const ICONE = { D: '📅', C: '🗓', V: '💰', P: '％', N: '🔢', T: '🔤' };
+  const NOMES = { D: 'data', C: 'mês/ano', V: 'valor', P: 'percentual', N: 'número', T: 'texto' };
+  const CAMPOS = [['', '— ignorar —'], ['competencia', 'Competência (mês/ano)'], ['data', 'Data'], ['valor', 'Valor (R$)'], ['indice', 'Índice / %'], ['numero', 'Número'], ['descricao', 'Descrição / texto'], ['outro', 'Outro nome…']];
+
+  // ── 1) cada pedaço da linha vira um tipo ──
+  function tipo(t) {
+    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(t)) return 'D';
+    if (/^(\d{1,2}[\/-]\d{4}|(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*[\/-]?\d{2,4})$/i.test(t)) return 'C';
+    if (/^(R\$)?-?\(?\d{1,3}(\.\d{3})*,\d{2,}\)?$/.test(t) || /^(R\$)?-?\d+,\d{2}$/.test(t)) return 'V';
+    if (/^-?\d+([.,]\d+)?%$/.test(t)) return 'P';
+    if (/^-?\d+([.,]\d+)*$/.test(t)) return 'N';
+    return 'T';
+  }
+  function pedacos(linha) {
+    const ws = linha.replace(/R\$\s+/g, 'R$').replace(/\s+%/g, '%').trim().split(/\s+|\t|;/).filter(Boolean);
+    const out = [];
+    for (const w of ws) { const t = tipo(w); if (t === 'T' && out.length && out[out.length - 1].t === 'T') out[out.length - 1].v += ' ' + w; else out.push({ t, v: w }); }
+    return out;
+  }
+  const forma = (ps) => ps.map((p) => p.t).join('');
+  const semTexto = (f) => f.replace(/T/g, '');
+
+  // ── 2) junta as linhas pelo padrão ──
+  let linhas = [], grupos = [], escolhido = null, mapa = [];
+  function analisar() {
+    linhas = $('#texto').value.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter((l) => l.length > 1).map((l) => ({ l, ps: pedacos(l) }));
+    const g = new Map();
+    for (const x of linhas) { const f = forma(x.ps); if (!/[DCVPN]/.test(f)) continue; if (!g.has(f)) g.set(f, []); g.get(f).push(x); }
+    grupos = [...g.entries()].map(([f, ls]) => ({ f, ls })).sort((a, b) => b.ls.length - a.ls.length || b.f.length - a.f.length).slice(0, 40);
+    $('#secPad').hidden = !grupos.length;
+    $('#st1').textContent = linhas.length ? linhas.length + ' linha(s) lidas · ' + grupos.length + ' padrão(ões) com número, data ou valor.' : '';
+    $('#padroes').innerHTML = grupos.map((gr, i) => '<button class="padrao" data-g="' + i + '" aria-pressed="false"><span class="forma">' + gr.f.split('').map((c) => ICONE[c]).join(' ') + '</span> <b>' + gr.ls.length + ' linha(s)</b> <span class="dica">(' + gr.f.split('').map((c) => NOMES[c]).join(' · ') + ')</span>' + gr.ls.slice(0, 3).map((x) => '<code>' + esc(x.l) + '</code>').join('') + '</button>').join('');
+    if (!$('#usarModelo').checked) { escolhido = null; $('#secCols').hidden = true; $('#secRes').hidden = true; }
+  }
+  // sugere o nome de cada coluna pelo tipo
+  function sugerir(f) { let v = 0; return f.split('').map((c) => c === 'C' ? 'competencia' : c === 'D' ? 'data' : c === 'V' ? (v++ === 0 ? 'valor' : 'outro') : c === 'P' ? 'indice' : c === 'T' ? 'descricao' : ''); }
+  function escolher(i) {
+    escolhido = grupos[i]; mapa = sugerir(escolhido.f).map((campo, k) => ({ campo, nome: campo === 'outro' ? 'valor ' + (k + 1) : '' }));
+    document.querySelectorAll('.padrao').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === i)));
+    pintarCols(); montar();
+  }
+  function pintarCols() {
+    $('#secCols').hidden = false;
+    const ex = escolhido.ls[0].ps;
+    $('#cols').innerHTML = escolhido.f.split('').map((c, k) => '<div class="col"><b>' + ICONE[c] + ' Coluna ' + (k + 1) + '</b><small>ex.: ' + esc(ex[k] ? ex[k].v : '') + '</small><select data-k="' + k + '">' + CAMPOS.map(([v, n]) => '<option value="' + v + '"' + (mapa[k].campo === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' + (mapa[k].campo === 'outro' ? '<input data-nome="' + k + '" value="' + esc(mapa[k].nome) + '" placeholder="nome da coluna" style="margin-top:4px">' : '') + '</div>').join('');
+  }
+  // ── 3) transforma ──
+  function normal(campo, v) {
+    v = String(v || '').trim();
+    if (campo === 'competencia') { let m = /^(\d{1,2})[\/-](\d{4})$/.exec(v); if (m) return m[1].padStart(2, '0') + '/' + m[2]; m = /^([a-zç]{3})[a-zç]*[\/-]?(\d{2,4})$/i.exec(v); if (m && MESES[m[1].toLowerCase()]) { let a = m[2]; if (a.length === 2) a = (+a > 50 ? '19' : '20') + a; return String(MESES[m[1].toLowerCase()]).padStart(2, '0') + '/' + a; } return v; }
+    if (campo === 'data') { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v); if (m) { let a = m[3]; if (a.length === 2) a = (+a > 50 ? '19' : '20') + a; return m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0') + '/' + a; } return v; }
+    if (campo === 'valor' || campo === 'indice') { let neg = /^\(.*\)$/.test(v) || /^-/.test(v.replace(/^R\$/, '')); let s = v.replace(/R\$|%|[()\s-]/g, ''); if (/,\d+$/.test(s)) s = s.replace(/\./g, ''); else if (/\.\d{3}$/.test(s)) s = s.replace(/\./g, ''); s = s.replace(',', '.'); const n = parseFloat(s); return isNaN(n) ? v : (neg ? -n : n); }
+    return v;
+  }
+  function linhasDoPadrao(f, parecidas) {
+    if (!parecidas) return linhas.filter((x) => forma(x.ps) === f);
+    const alvo = semTexto(f);
+    return linhas.filter((x) => semTexto(forma(x.ps)) === alvo).map((x) => { // alinha pelo tipo: encaixa os pedaços nas colunas do padrão
+      const ps = [], fila = x.ps.slice();
+      for (const c of f) { const i = fila.findIndex((p) => p.t === c); if (i < 0) { ps.push({ t: c, v: '' }); continue; } if (c === 'T') { ps.push(fila.splice(i, 1)[0]); } else { const antes = fila.splice(0, i + 1); ps.push(antes.pop()); } }
+      return { l: x.l, ps };
+    });
+  }
+  let resultado = [];
+  function montar() {
+    if (!escolhido) return;
+    const ls = linhasDoPadrao(escolhido.f, $('#parecidas').checked);
+    const cols = mapa.map((m, k) => ({ k, campo: m.campo, nome: m.campo === 'outro' ? (m.nome || 'coluna ' + (k + 1)) : (CAMPOS.find((c) => c[0] === m.campo) || ['', ''])[1].replace(/ \(.*\)| \/.*/g, '') })).filter((c) => c.campo);
+    resultado = ls.map((x) => { const o = {}; cols.forEach((c) => { o[c.nome] = normal(c.campo, x.ps[c.k] && x.ps[c.k].v); }); return o; });
+    $('#secRes').hidden = false; $('#nLinhas').textContent = resultado.length + ' linha(s)';
+    const ks = cols.map((c) => c.nome);
+    $('#tabela').innerHTML = '<tr>' + ks.map((k) => '<th>' + esc(k) + '</th>').join('') + '</tr>' + resultado.slice(0, 300).map((r) => '<tr>' + ks.map((k) => '<td>' + esc(fmt(r[k])) + '</td>').join('') + '</tr>').join('') + (resultado.length > 300 ? '<tr><td colspan="' + ks.length + '" class="dica">… e mais ' + (resultado.length - 300) + '</td></tr>' : '');
+  }
+  const fmt = (v) => typeof v === 'number' ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 6 }) : v;
+  const num = (n) => { const d = (String(n).split('.')[1] || '').length; return n.toFixed(Math.min(8, Math.max(2, d))).replace('.', ','); };
+  function saida() {
+    const f = $('#formato').value, ks = resultado.length ? Object.keys(resultado[0]) : [];
+    if (f === 'json') return JSON.stringify(resultado, null, 2);
+    if (f === 'bacen') { const kd = ks.find((k) => /Compet|Data/.test(k)) || ks[0], kv = ks.find((k) => /Valor|Índice/.test(k)) || ks[1]; return resultado.map((r) => r[kd] + ';' + (typeof r[kv] === 'number' ? num(r[kv]) : r[kv])).join('\n'); }
+    if (f === 'tab') return [ks.join('\t')].concat(resultado.map((r) => ks.map((k) => fmt(r[k])).join('\t'))).join('\n');
+    return [ks.join(';')].concat(resultado.map((r) => ks.map((k) => typeof r[k] === 'number' ? num(r[k]) : '"' + String(r[k]).replace(/"/g, '""') + '"').join(';'))).join('\n');
+  }
+  // ── 4) modelos ──
+  const LS = 'mpad:modelos';
+  const modelos = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } };
+  const gravarModelos = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
+  function pintarModelos() {
+    const m = modelos(), ns = Object.keys(m);
+    $('#modeloSel').innerHTML = '<option value="">—</option>' + ns.map((n) => '<option>' + esc(n) + '</option>').join('');
+    $('#modelos').innerHTML = ns.length ? ns.map((n) => '<div class="padrao" style="cursor:default"><b>' + esc(n) + '</b> <span class="forma" style="font-size:15px">' + m[n].f.split('').map((c) => ICONE[c]).join(' ') + '</span><div class="linha"><button data-usar="' + esc(n) + '">✅ Usar no texto acima</button><button data-apagar="' + esc(n) + '">🗑 Apagar</button></div></div>').join('') : '<p class="dica">Nenhum ainda. Monte um e toque em 💾 Salvar como modelo.</p>';
+  }
+  function usarModelo(n) {
+    const md = modelos()[n]; if (!md) return; if (!linhas.length) analisar();
+    escolhido = { f: md.f, ls: linhasDoPadrao(md.f, md.parecidas !== false) }; mapa = md.mapa.map((x) => Object.assign({}, x)); $('#parecidas').checked = md.parecidas !== false; $('#formato').value = md.formato || 'csv';
+    if (!escolhido.ls.length) { $('#st1').innerHTML = '<span class="er">O modelo "' + esc(n) + '" não achou nenhuma linha com esse padrão neste texto.</span>'; return; }
+    document.querySelectorAll('.padrao[data-g]').forEach((b) => b.setAttribute('aria-pressed', String(grupos[+b.dataset.g] && grupos[+b.dataset.g].f === md.f)));
+    pintarCols(); montar(); $('#st4').innerHTML = '<span class="ok">✅ Modelo "' + esc(n) + '" aplicado.</span>';
+  }
+  // ── eventos ──
+  let t = null; $('#texto').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { analisar(); if ($('#usarModelo').checked && $('#modeloSel').value) usarModelo($('#modeloSel').value); }, 300); });
+  $('#padroes').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) escolher(+b.dataset.g); };
+  $('#cols').onchange = (e) => { const s = e.target.closest('[data-k]'); if (s) { mapa[+s.dataset.k].campo = s.value; if (s.value === 'outro' && !mapa[+s.dataset.k].nome) mapa[+s.dataset.k].nome = 'coluna ' + (+s.dataset.k + 1); pintarCols(); } montar(); };
+  $('#cols').oninput = (e) => { const i = e.target.closest('[data-nome]'); if (i) { mapa[+i.dataset.nome].nome = i.value; montar(); } };
+  $('#parecidas').onchange = montar; $('#formato').onchange = () => {};
+  async function copiar(txt) { try { await navigator.clipboard.writeText(txt); } catch (e) { const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } $('#st4').textContent = '📋 Copiado.'; }
+  function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); }
+  $('#baixar').onclick = () => { const f = $('#formato').value; baixar('montado.' + (f === 'json' ? 'json' : f === 'csv' ? 'csv' : 'txt'), (f === 'csv' ? '﻿' : '') + saida()); };
+  $('#copiar').onclick = () => copiar(saida());
+  $('#processar').onclick = () => { const d = { texto: saida(), titulo: 'Montado (' + resultado.length + ' linhas)' }; try { if (window.parent !== window) window.parent.postMessage({ mjMandar: d }, '*'); else localStorage.setItem('juridico:mandar', JSON.stringify(d)); $('#st4').textContent = '➡ Mandado ao ⚡ Processar.'; } catch (e) {} };
+  $('#salvar').onclick = () => { if (!escolhido) return; const n = prompt('Nome do modelo (ex.: CNIS remunerações, Tabela TJMG):'); if (!n) return; const m = modelos(); m[n.trim()] = { f: escolhido.f, mapa, parecidas: $('#parecidas').checked, formato: $('#formato').value, criado: Date.now() }; gravarModelos(m); pintarModelos(); $('#st4').innerHTML = '<span class="ok">💾 Modelo "' + esc(n.trim()) + '" salvo neste aparelho.</span>'; };
+  $('#modelos').onclick = (e) => { const u = e.target.closest('[data-usar]'), a = e.target.closest('[data-apagar]'); if (u) usarModelo(u.dataset.usar); if (a && confirm('Apagar o modelo "' + a.dataset.apagar + '"?')) { const m = modelos(); delete m[a.dataset.apagar]; gravarModelos(m); pintarModelos(); } };
+  $('#modeloSel').onchange = () => { if ($('#modeloSel').value) { $('#usarModelo').checked = true; usarModelo($('#modeloSel').value); } };
+  $('#exportar').onclick = () => baixar('modelos-montador.json', JSON.stringify({ app: 'montador-padroes', modelos: modelos() }, null, 2));
+  $('#importar').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const o = JSON.parse(await f.text()); const m = modelos(); Object.assign(m, o.modelos || {}); gravarModelos(m); pintarModelos(); $('#st1').textContent = '⬆ Modelos importados.'; } catch (er) { $('#st1').textContent = '⚠ Arquivo inválido.'; } };
+  $('#exemplo').onclick = () => { $('#texto').value = 'CNIS - Cadastro Nacional de Informações Sociais\nNIT: 123.45678.90-1   Nome: FULANO DE TAL\nSeq. 1  EMPRESA EXEMPLO LTDA  Data início 01/03/2015\nRemunerações\nCompetência Remuneração Indicadores\n03/2015 1.245,30\n04/2015 1.300,00 PREM-EXT\n05/2015 1.312,45\n06/2015 R$ 1.320,00\n07/2015 1.987,10 IREM-INDPEND\nPágina 1 de 3\n08/2015 1.400,00\n09/2015 1.402,33'; analisar(); };
+  // ── abrir arquivo ──
+  const FONTES = [['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs'], ['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs']];
+  async function pdfjs() { if (window.pdfjsLib) return window.pdfjsLib; let er; for (const [l, w] of FONTES) { try { const m = await import(l); m.GlobalWorkerOptions.workerSrc = w; return (window.pdfjsLib = m); } catch (e) { er = e; } } throw new Error('Não consegui carregar o leitor de PDF (precisa de internet na 1ª vez).'); }
+  async function lerPdf(bytes) {
+    const pdf = await (await pdfjs()).getDocument({ data: bytes }).promise; const out = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const pg = await pdf.getPage(p), tc = await pg.getTextContent(), its = tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ x: i.transform[4], y: Math.round(i.transform[5]), s: i.str }));
+      const ls = []; its.sort((a, b) => b.y - a.y || a.x - b.x).forEach((i) => { const l = ls.find((x) => Math.abs(x.y - i.y) <= 3); if (l) l.its.push(i); else ls.push({ y: i.y, its: [i] }); });
+      ls.forEach((l) => out.push(l.its.sort((a, b) => a.x - b.x).map((i) => i.s.trim()).join('  ')));
+    }
+    if (!out.join('').trim()) throw new Error('Esse PDF não tem texto (é imagem/escaneado). Precisa de OCR antes.');
+    return out.join('\n');
+  }
+  async function lerXlsx(bytes) {
+    if (!window.XLSX) await new Promise((ok, er) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = () => er(new Error('Não consegui carregar o leitor de Excel (precisa de internet na 1ª vez).')); document.head.appendChild(s); });
+    const wb = XLSX.read(bytes, { type: 'array' }); return wb.SheetNames.map((n) => XLSX.utils.sheet_to_csv(wb.Sheets[n], { FS: '\t' })).join('\n');
+  }
+  $('#arq').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('#st1').textContent = '⏳ Lendo ' + f.name + '…';
+    try {
+      const b = new Uint8Array(await f.arrayBuffer()); let txt;
+      if (/\.pdf$/i.test(f.name)) txt = await lerPdf(b);
+      else if (/\.xlsx?$/i.test(f.name)) txt = await lerXlsx(b);
+      else { txt = new TextDecoder('utf-8').decode(b); if ((txt.match(/�/g) || []).length > 5) txt = new TextDecoder('windows-1252').decode(b); if (/\.html?$/i.test(f.name)) { const d = new DOMParser().parseFromString(txt, 'text/html'); txt = d.body ? d.body.innerText : txt; } }
+      $('#texto').value = txt; analisar(); if ($('#usarModelo').checked && $('#modeloSel').value) usarModelo($('#modeloSel').value);
+    } catch (er) { $('#st1').innerHTML = '<span class="er">⚠ ' + esc(er.message) + '</span>'; }
+  };
+  pintarModelos();
+})();
+</script>
+</body>
+</html>

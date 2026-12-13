@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerenciador de Chaves</title>
+<style>
+  :root { --bg:#0f172a; --card:#162036; --li:#2a3550; --txt:#e6edf8; --mut:#93a4c3; --ok:#22c55e; --er:#ef4444; --ac:#2563eb; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f5f7fb; --card:#fff; --li:#d8deea; --txt:#1b2438; --mut:#5b6b88; } }
+  html, body { overscroll-behavior: none; } * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; padding: 12px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .mut { color: var(--mut); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--li); border-radius: 12px; padding: 12px; margin: 10px 0; }
+  input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--li); background: transparent; color: var(--txt); font: inherit; margin: 4px 0; }
+  select option { color: #111; }
+  textarea { min-height: 60px; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; align-items: center; }
+  button { background: #1e2b48; color: #fff; border: 1px solid var(--li); border-radius: 10px; padding: 9px 12px; font: inherit; cursor: pointer; min-height: 42px; }
+  button.p { background: var(--ac); border-color: var(--ac); }
+  button.perigo { background: #7f1d1d; border-color: #7f1d1d; }
+  .chave { border: 1px solid var(--li); border-radius: 10px; padding: 10px; margin: 8px 0; }
+  .valor { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+  .ok { color: var(--ok); } .er { color: var(--er); }
+  .aviso { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--li); border-radius: 12px; padding: 10px 16px; z-index: 9; max-width: 92vw; }
+</style>
+</head>
+<body>
+<h1>🔑 Gerenciador de Chaves <span class="mut">27/11</span></h1>
+<p class="mut">Guarde aqui as suas chaves (Gemini, Groq, Monica, Perplexity, OpenRouter, Neon…). Ficam <b>só neste aparelho</b>. Pode trancar com uma senha. Nunca mande chave para ninguém, nem para a IA.</p>
+
+<div class="card" id="tranca" hidden>
+  <b>🔒 Cofre trancado</b>
+  <input id="t-senha" type="password" placeholder="Senha do cofre" autocomplete="off">
+  <div class="linha"><button class="p" id="t-abrir">🔓 Abrir</button></div>
+  <p id="t-msg" class="mut"></p>
+</div>
+
+<div id="area" hidden>
+  <div class="card">
+    <b id="f-titulo">➕ Guardar uma chave</b>
+    <input id="f-nome" placeholder="Nome (ex.: Gemini do celular)">
+    <select id="f-tipo"></select>
+    <div class="linha" style="flex-wrap:nowrap"><input id="f-valor" type="password" placeholder="Cole a chave aqui" autocomplete="off" style="flex:1"><button id="f-olho" title="Mostrar">👁</button></div>
+    <textarea id="f-nota" placeholder="Anotação (opcional): de qual conta é, quando vence…"></textarea>
+    <div class="linha"><button class="p" id="f-salvar">💾 Guardar</button><button id="f-limpar">Limpar</button></div>
+  </div>
+
+  <div class="card">
+    <div class="linha"><b style="flex:1">📋 Minhas chaves</b><input id="busca" placeholder="🔎 procurar" style="max-width:180px"></div>
+    <div id="lista"></div>
+    <label class="mut"><input type="checkbox" id="proxy" style="width:auto"> 🔀 No teste, se o navegador bloquear (Monica…), tentar pelo proxy grátis corsproxy.io. ⚠️ A chave passa por lá: use só para testar e depois gere outra.</label>
+  </div>
+
+  <div class="card">
+    <b>⬇ Baixar / ⬆ Trazer</b>
+    <p class="mut">⚠️ O arquivo baixado tem as suas chaves <b>abertas</b>. Guarde no HD, não mande para ninguém.</p>
+    <div class="linha"><button id="x-json">⬇ JSON</button><button id="x-md">⬇ Markdown</button><button id="x-html">⬇ HTML</button><button id="x-imp">⬆ Trazer de um arquivo</button><input type="file" id="x-arq" accept=".json,.txt,.md" hidden></div>
+  </div>
+
+  <div class="card">
+    <b>🔒 Senha do cofre</b>
+    <p class="mut" id="s-estado"></p>
+    <input id="s-nova" type="password" placeholder="Senha nova (deixe vazio para tirar a senha)" autocomplete="off">
+    <div class="linha"><button id="s-ok">Salvar senha</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const E = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const LS = 'gerenciador-chaves:v1';
+  const TIPOS = [
+    ['gemini', 'Gemini (Google)'], ['groq', 'Groq'], ['monica', 'Monica'], ['perplexity', 'Perplexity'], ['openrouter', 'OpenRouter'], ['openai', 'OpenAI'],
+    ['neon', 'Neon (endereço do banco)'], ['github', 'GitHub (token)'], ['outro', 'Outro'],
+  ];
+  $('#f-tipo').innerHTML = TIPOS.map((t) => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
+  const aviso = (t) => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); };
+  let itens = [], senha = '', editando = null;
+
+  // ── cofre (com senha opcional: AES-GCM, a senha nunca é guardada) ──
+  const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+  const de64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function chaveDe(s, sal) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(s), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: 200000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+  const ler = () => { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } };
+  async function gravar() {
+    let obj;
+    if (senha) { const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveDe(senha, sal), new TextEncoder().encode(JSON.stringify(itens))); obj = { trancado: true, sal: b64(sal), iv: b64(iv), ct: b64(ct) }; }
+    else obj = { trancado: false, itens };
+    try { localStorage.setItem(LS, JSON.stringify(obj)); } catch (e) { aviso('Não consegui guardar: ' + e.message); }
+  }
+  async function abrir(s) {
+    const o = ler();
+    const d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: de64(o.iv) }, await chaveDe(s, de64(o.sal)), de64(o.ct));
+    itens = JSON.parse(new TextDecoder().decode(d)); senha = s;
+  }
+  function inicio() {
+    const o = ler();
+    if (o && o.trancado) { $('#tranca').hidden = false; $('#area').hidden = true; return; }
+    itens = (o && o.itens) || []; $('#tranca').hidden = true; $('#area').hidden = false; pintar();
+  }
+  $('#t-abrir').onclick = async () => { try { await abrir($('#t-senha').value); $('#t-senha').value = ''; $('#tranca').hidden = true; $('#area').hidden = false; pintar(); } catch (e) { $('#t-msg').innerHTML = '<span class="er">Senha errada.</span>'; } };
+  $('#t-senha').onkeydown = (e) => { if (e.key === 'Enter') $('#t-abrir').click(); };
+  $('#s-ok').onclick = async () => { senha = $('#s-nova').value; $('#s-nova').value = ''; await gravar(); pintar(); aviso(senha ? '🔒 Cofre trancado com senha.' : '🔓 Senha tirada.'); };
+
+  // ── lista ──
+  const esconder = (v) => v.length <= 10 ? '••••••' : v.slice(0, 4) + '••••••' + v.slice(-4);
+  const nomeTipo = (t) => (TIPOS.find((x) => x[0] === t) || [t, t])[1];
+  function pintar() {
+    $('#s-estado').textContent = senha ? '🔒 Está trancado com senha (pede a senha ao abrir).' : '🔓 Sem senha. Se o aparelho não for só seu, ponha uma.';
+    const q = $('#busca').value.trim().toLowerCase();
+    const l = itens.filter((i) => !q || (i.nome + ' ' + i.tipo + ' ' + (i.nota || '')).toLowerCase().includes(q));
+    $('#lista').innerHTML = l.length ? l.map((i) => '<div class="chave" data-id="' + i.id + '"><div class="linha" style="margin:0"><b style="flex:1">' + E(i.nome) + '</b><span class="mut">' + E(nomeTipo(i.tipo)) + '</span></div>' +
+      '<div class="valor" data-v>' + E(esconder(i.valor)) + '</div>' + (i.nota ? '<div class="mut">' + E(i.nota) + '</div>' : '') +
+      '<div class="linha"><button data-x="copiar">📋 Copiar</button><button data-x="ver">👁</button>' + (/^(gemini|groq|monica|perplexity|openrouter|openai)$/.test(i.tipo) ? '<button data-x="testar">🧪 Testar</button>' : '') + '<button data-x="editar">✏️</button><button data-x="apagar" class="perigo">🗑</button></div><div class="mut" data-r></div></div>').join('')
+      : '<p class="mut">Nenhuma chave guardada ainda.</p>';
+  }
+  $('#busca').oninput = pintar;
+  $('#lista').onclick = async (e) => {
+    const b = e.target.closest('[data-x]'); if (!b) return;
+    const card = b.closest('[data-id]'), it = itens.find((i) => i.id === card.dataset.id); if (!it) return;
+    const x = b.dataset.x;
+    if (x === 'copiar') { try { await navigator.clipboard.writeText(it.valor); aviso('📋 Copiado.'); } catch (er) { prompt('Copie:', it.valor); } }
+    if (x === 'ver') { const v = card.querySelector('[data-v]'); v.textContent = v.textContent === it.valor ? esconder(it.valor) : it.valor; }
+    if (x === 'editar') { editando = it.id; $('#f-nome').value = it.nome; $('#f-tipo').value = it.tipo; $('#f-valor').value = it.valor; $('#f-nota').value = it.nota || ''; $('#f-titulo').textContent = '✏️ Mudando: ' + it.nome; window.scrollTo(0, 0); }
+    if (x === 'apagar') { if (confirm('Apagar a chave "' + it.nome + '"? (Se não tiver baixado, não tem volta.)')) { itens = itens.filter((i) => i !== it); await gravar(); pintar(); } }
+    if (x === 'testar') { const r = card.querySelector('[data-r]'); r.textContent = '⏳ Testando…'; r.innerHTML = await testar(it); }
+  };
+
+  // ── guardar ──
+  $('#f-olho').onclick = () => { const f = $('#f-valor'); f.type = f.type === 'password' ? 'text' : 'password'; };
+  function limpar() { editando = null; ['#f-nome', '#f-valor', '#f-nota'].forEach((s) => ($(s).value = '')); $('#f-titulo').textContent = '➕ Guardar uma chave'; }
+  $('#f-limpar').onclick = limpar;
+  $('#f-salvar').onclick = async () => {
+    const valor = $('#f-valor').value.trim(); if (!valor) return aviso('Cole a chave.');
+    const tipo = $('#f-tipo').value, nome = $('#f-nome').value.trim() || nomeTipo(tipo);
+    if (editando) Object.assign(itens.find((i) => i.id === editando), { nome, tipo, valor, nota: $('#f-nota').value.trim(), mudado: Date.now() });
+    else itens.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome, tipo, valor, nota: $('#f-nota').value.trim(), criado: Date.now() });
+    await gravar(); limpar(); pintar(); aviso('💾 Guardada.');
+  };
+  // adivinha o tipo pelo começo da chave
+  $('#f-valor').oninput = () => { const v = $('#f-valor').value.trim(); const t = /^AIza|^AQ\./.test(v) ? 'gemini' : /^gsk_/.test(v) ? 'groq' : /^pplx-/.test(v) ? 'perplexity' : /^sk-or-/.test(v) ? 'openrouter' : /^postgres/.test(v) ? 'neon' : /^(ghp_|github_pat_)/.test(v) ? 'github' : ''; if (t) $('#f-tipo').value = t; };
+
+  // ── testar (direto → programa do PC → proxy grátis, se marcado) ──
+  async function buscar(url, op) {
+    try { return await fetch(url, op); } catch (e) {
+      op = op || {};
+      try { let hs = ''; try { hs = parent.location.hostname || location.hostname; } catch (e3) { hs = location.hostname; } if (hs === '127.0.0.1') { const r = await fetch('http://127.0.0.1:' + (function () { try { return parent.location.port; } catch (e4) { return location.port; } })() + '/proxy/ia', Object.assign({}, op, { headers: Object.assign({}, op.headers || {}, { 'x-destino': url }) })); if (r.status !== 404 && r.status !== 400) return r; } } catch (e2) {}
+      if ($('#proxy').checked) return fetch('https://corsproxy.io/?' + encodeURIComponent(url), op);
+      throw new Error('o navegador bloqueou (CORS). No APK ou no programa do PC funciona; para testar aqui, marque o 🔀 proxy grátis.');
+    }
+  }
+  async function testar(it) {
+    const k = it.valor, B = { Authorization: 'Bearer ' + k };
+    const ped = { model: '', messages: [{ role: 'user', content: 'Responda só: ok' }], max_tokens: 5 };
+    try {
+      let r;
+      if (it.tipo === 'gemini') r = await buscar('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(k));
+      else if (it.tipo === 'groq') r = await buscar('https://api.groq.com/openai/v1/models', { headers: B });
+      else if (it.tipo === 'openai') r = await buscar('https://api.openai.com/v1/models', { headers: B });
+      else if (it.tipo === 'openrouter') r = await buscar('https://openrouter.ai/api/v1/key', { headers: B });
+      else if (it.tipo === 'monica') r = await buscar('https://openapi.monica.im/v1/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, B), body: JSON.stringify(Object.assign({}, ped, { model: 'gpt-4o-mini' })) });
+      else if (it.tipo === 'perplexity') r = await buscar('https://api.perplexity.ai/chat/completions', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, B), body: JSON.stringify(Object.assign({}, ped, { model: 'sonar' })) });
+      if (r.ok) return '<span class="ok">✅ A chave funciona.</span>';
+      const t = (await r.text()).slice(0, 200);
+      if (r.status === 401 || r.status === 403) return '<span class="er">❌ Chave recusada (' + r.status + '): errada, apagada ou sem permissão.</span>';
+      if (r.status === 429) return '<span class="er">⚠️ A chave existe, mas o limite acabou por agora (429).</span>';
+      if (r.status === 402) return '<span class="er">⚠️ A chave existe, mas a conta está sem crédito (402).</span>';
+      return '<span class="er">❌ Erro ' + r.status + ': ' + E(t) + '</span>';
+    } catch (e) { return '<span class="er">❌ ' + E(e.message) + '</span>'; }
+  }
+
+  // ── baixar / trazer ──
+  const hoje = () => new Date().toISOString().slice(0, 10);
+  function baixar(nome, texto, tipo) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: tipo })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  $('#x-json').onclick = () => baixar('minhas-chaves-' + hoje() + '.json', JSON.stringify({ app: 'gerenciador-chaves', versao: 1, data: new Date().toISOString(), itens }, null, 1), 'application/json');
+  $('#x-md').onclick = () => baixar('minhas-chaves-' + hoje() + '.md', '# Minhas chaves\n\n' + itens.map((i) => '## ' + i.nome + '\n- Tipo: ' + nomeTipo(i.tipo) + '\n- Chave: `' + i.valor + '`' + (i.nota ? '\n- Nota: ' + i.nota : '')).join('\n\n') + '\n', 'text/markdown;charset=utf-8');
+  $('#x-html').onclick = () => baixar('minhas-chaves-' + hoje() + '.html', '<!doctype html><meta charset="utf-8"><title>Minhas chaves</title><body style="font-family:system-ui;padding:16px"><h1>Minhas chaves</h1>' + itens.map((i) => '<h2>' + E(i.nome) + '</h2><p>' + E(nomeTipo(i.tipo)) + '</p><pre style="white-space:pre-wrap;background:#eee;padding:8px">' + E(i.valor) + '</pre>' + (i.nota ? '<p>' + E(i.nota) + '</p>' : '')).join('') + '</body>', 'text/html');
+  $('#x-imp').onclick = () => $('#x-arq').click();
+  $('#x-arq').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      // aceita o formato daqui e o do "Gerenciador de Chaves/Bancos" antigo ([{name, content}])
+      const novos = (Array.isArray(j) ? j.map((x) => ({ nome: x.name || x.nome, valor: x.content || x.valor, tipo: 'outro' })) : j.itens || []).filter((x) => x && x.valor);
+      let n = 0; for (const x of novos) { if (itens.some((i) => i.valor === x.valor)) continue; itens.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: x.nome || 'Sem nome', tipo: x.tipo || 'outro', valor: x.valor, nota: x.nota || '', criado: Date.now() }); n++; }
+      await gravar(); pintar(); aviso('⬆ Trouxe ' + n + ' chave(s) (as repetidas ficaram de fora).');
+    } catch (er) { aviso('Esse arquivo não é de chaves (.json).'); }
+  };
+
+  inicio();
+})();
+</script>
+</body>
+</html>
